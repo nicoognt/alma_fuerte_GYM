@@ -1,0 +1,39 @@
+{% extends "layout.html" %}
+{% block content %}
+    {% if error %}
+        <div class="alert alert-danger" role="alert">
+        {{ error }}
+    </div>
+    {% endif %}
+    <form method="POST" action="/socios/{{ socio.id }}/editar" class="bg-body p-4 rounded shadow-sm border">
+        <div class="mb-3">
+            <label for="nombre" class="form-label">Nombre</label>
+            <input type="text" class="form-control" id="nombre" name="nombre" value="{{ socio.nombre }}" required>
+        </div>
+
+        <div class="mb-3">
+            <label for="apellido" class="form-label">Apellido</label>
+            <input type="text" class="form-control" id="apellido" name="apellido" value="{{ socio.apellido }}" required>
+        </div>
+
+        <div class="mb-3">
+            <label for="dni" class="form-label">DNI</label>
+            <input type="text" class="form-control" id="dni" name="dni"
+            pattern="[0-9]{7,8}"
+            oninvalid="this.setCustomValidity('No se permiten letras')"
+            oninput="this.setCustomValidity('')"
+            value="{{ socio.dni }}" required>
+        </div>
+
+        <div class="mb-3">
+            <label for="telefono" class="form-label">Teléfono</label>
+            <input type="tel" class="form-control" id="telefono" name="telefono"
+            value="{{ socio.telefono or '' }}"
+            pattern="[0-9\-\s\+]+"
+            oninvalid="this.setCustomValidity('Solo se permiten números, guiones, espacios o +')"
+            oninput="this.setCustomValidity('')">
+        </div>
+        <button type="submit" class="btn btn-primary">Guardar Cambios</button>
+        <a href="/socios/{{ socio.id }}" class="btn btn-secondary">Volver</a>
+    </form>
+{% endblock content %}

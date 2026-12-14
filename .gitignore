@@ -1,0 +1,19 @@
+# Entorno virtual
+venv/
+.venv/
+
+# Caché de Python
+__pycache__/
+*.pyc
+
+# Base de datos local y variables de entorno
+*.db
+*.sqlite3
+.env
+
+# Archivos del sistema / IDE
+.vscode/
+.DS_Store
+
+# Archivos de prueba
+practice_tool.py

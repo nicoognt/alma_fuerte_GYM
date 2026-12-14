@@ -1,0 +1,46 @@
+{% extends "layout.html" %}
+{% block content %}
+
+{% if exito %}
+    <div class="alert alert-success" role="alert">
+        {{ exito }}
+    </div>
+{% endif %}
+{% if error %}
+    <div class="alert alert-danger" role="alert">
+        {{ error }}
+    </div>
+{% endif %}
+
+<form method="POST" action="/nuevo-socio" class="bg-body p-4 rounded shadow-sm border">
+    <div class="mb-3">
+      <label for="nombre" class="form-label">Nombre</label>
+      <input type="text" class="form-control" id="nombre" name="nombre" required>
+    </div>
+
+    <div class="mb-3">
+      <label for="apellido" class="form-label">Apellido</label>
+      <input type="text" class="form-control" id="apellido" name="apellido" required>
+    </div>
+
+    <div class="mb-3">
+      <label for="dni" class="form-label">DNI</label>
+      <input type="text" class="form-control" id="dni" name="dni"
+       pattern="[0-9]{7,8}"
+       oninvalid="this.setCustomValidity('No se permiten letras')"
+       oninput="this.setCustomValidity('')"
+       placeholder="Ingresá el DNI sin puntos" required>
+    </div>
+
+    <div class="mb-3">
+      <label for="telefono" class="form-label">Teléfono</label>
+      <input type="tel" class="form-control" id="telefono" name="telefono"
+       placeholder="Ej: 343-1234567"
+       pattern="[0-9\-\s\+]+"
+       oninvalid="this.setCustomValidity('Solo se permiten números, guiones, espacios o +')"
+       oninput="this.setCustomValidity('')">
+    </div>
+    <button type="submit" class="btn btn-primary">Guardar Socio</button>
+    <a href="/" class="btn btn-secondary">Volver</a>
+  </form>
+{% endblock content %}

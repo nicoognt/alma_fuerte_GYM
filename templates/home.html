@@ -1,0 +1,112 @@
+{% extends "layout.html" %}
+{% block content %}
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="mb-0">Listado de Socios</h2>
+    <a href="/nuevo-socio" class="btn btn-primary">+ Nuevo Socio</a>
+  </div>
+  <form method="GET" action="/" class="mb-3">
+    <div class="input-group shadow-sm">
+      <input type="text" class="form-control border-secondary" name="busqueda" value="{{ busqueda or '' }}" placeholder="Buscar por nombre, apellido o DNI">
+      <button type="submit" class="btn btn-primary">Buscar</button>
+      {% if busqueda %}
+        <a href="/" class="btn btn-outline-secondary">Limpiar</a>
+      {% endif %}
+    </div>
+  </form>
+  {% if not socios %}
+    {% if busqueda %}
+      <div class="alert alert-info" role="alert">
+        No se encontraron socios para "<strong>{{ busqueda }}</strong>".
+      </div>
+    {% else %}
+      <div class="alert alert-warning" role="alert">
+        Todavía no hay socios registrados. Hacé clic en <strong>+ Nuevo Socio</strong> para cargar el primero.
+      </div>
+    {% endif %}
+    
+{% else %}
+  <!-- La tabla entera solo se dibuja si SÍ hay socios -->
+  {% if vencidas %}
+    <div class="alert alert-danger" role="alert">
+      <strong>Atención:</strong> Los siguientes socios tienen su membresía vencida:
+      <ul class="mb-0 mt-2 list-unstyled">
+        {% for socio in vencidas %}
+          <li class="d-flex align-items-center gap-2 mb-1">
+            <a href="/socios/{{ socio.id }}" class="alert-link">{{ socio.nombre }} {{ socio.apellido }}</a>
+            {% if socio.link_whatsapp %}
+              <a href="{{ socio.link_whatsapp }}" target="_blank" rel="noopener noreferrer" class="btn btn-success btn-sm py-0 px-2">
+                💬 Avisar
+              </a>
+            {% endif %}
+          </li>
+        {% endfor %}
+      </ul>
+    </div>
+  {% endif %}
+    
+  {% if por_vencer %}
+    <div class="alert alert-warning" role="alert">
+      <strong>Atención:</strong> La membresía de los siguientes socios vence pronto:
+      <ul class="mb-0 mt-2 list-unstyled">
+        {% for socio in por_vencer %}
+          <li class="d-flex align-items-center gap-2 mb-1">
+            <a href="/socios/{{ socio.id }}" class="alert-link">{{ socio.nombre }} {{ socio.apellido }}</a>
+            {% if socio.link_whatsapp %}
+              <a href="{{ socio.link_whatsapp }}" target="_blank" rel="noopener noreferrer" class="btn btn-success btn-sm py-0 px-2">
+                💬 Avisar
+              </a>
+            {% endif %}
+          </li>
+        {% endfor %}
+      </ul>
+    </div>
+  {% endif %}
+    <div class="table-responsive">
+      <table class="table table-striped table-bordered border-secondary align-middle shadow-sm">
+        <thead class="table-dark">
+          <tr>
+            <th>Nombre</th>
+            <th>DNI</th>
+            <th>Teléfono</th>
+            <th>Estado</th>
+            <th>Acción</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for socio in socios %}
+            <tr>
+              <td>
+                <a href="/socios/{{ socio.id }}" class="text-decoration-none fw-bold">  <!-- Nombre clickeable para ir a la planilla individual -->
+                  {{ socio.apellido }}, {{ socio.nombre }}
+                </a>
+              </td>
+              <td>{{ socio.dni }}</td>
+              <td>{{ socio.telefono or '-' }}</td>
+              <td>
+                {% if socio.activo %}
+                  <span class="badge bg-success">Activo</span>  <!-- Socio de alta -->
+                {% else %}
+                  <span class="badge bg-danger">Inactivo</span> <!-- Socio de baja -->
+                {% endif %}
+              </td>
+              <td>
+                <div class="d-flex gap-2">
+                  {% if socio.activo %}
+                    <form action="/socios/{{ socio.id }}/cambiar-estado" method="POST">
+                      <button type="submit"  class="btn btn-sm btn-outline-danger">Dar de baja</button>  <!-- Botón cambiante según el estado en el que esté -->
+                    </form>
+                  {% else %}
+                    <form action="/socios/{{ socio.id }}/cambiar-estado" method="POST">
+                      <button type="submit"  class="btn btn-sm btn-outline-success">Dar de alta</button> <!-- Ídem que arriba -->
+                    </form>
+                  {% endif %}
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    
+{% endif %}
+{% endblock content %}

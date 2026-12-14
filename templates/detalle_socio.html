@@ -1,0 +1,90 @@
+{% extends "layout.html" %}
+{% block content %}
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="mb-0">{{ socio.apellido }}, {{ socio.nombre }}</h2>
+    <div class="d-flex gap-2">
+        {% if socio.link_whatsapp %}
+            <a href="{{ socio.link_whatsapp }}" target="_blank" rel="noopener noreferrer" class="btn btn-success">
+                💬 WhatsApp
+            </a>
+        {% endif %}
+        <a href="/socios/{{ socio.id }}/editar" class="btn btn-outline-primary">Editar</a>
+        <a href="/" class="btn btn-secondary">Volver</a>
+    </div>
+    </div>
+
+    <div class="card shadow-sm mb-4">
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-3"><strong>DNI:</strong> {{ socio.dni }}</div>
+                <div class="col-md-3"><strong>Teléfono:</strong> {{ socio.telefono or 'Sin cargar' }}</div>
+                <div class="col-md-3">
+                    <strong>Estado:</strong>
+                    {% if socio.activo %}
+                        <span class="badge bg-success">Activo</span>
+                    {% else %}
+                        <span class="badge bg-danger">Inactivo</span>
+                    {% endif %}
+                </div>
+                <div class="col-md-3">
+                    <strong>Membresía:</strong>
+                    {% if socio.estado_cuota == "Al día" %}
+                        <span class="badge bg-success">Al día</span>
+                    {% elif socio.estado_cuota == "Por vencer" %}
+                        <span class="badge bg-warning text-dark">Por vencer</span>
+                    {% elif socio.estado_cuota == "Vencida" %}
+                        <span class="badge bg-danger">Vencida</span>
+                    {% else %}
+                        <span class="badge bg-secondary">Sin pagos</span>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h4 class="mb-0">Historial de pagos</h4>
+        <a href="/nuevo-pago?socio_id={{ socio.id }}" class="btn btn-primary btn-sm">+ Registrar Pago</a>
+    </div>
+
+    {% if socio.pagos %}
+        <div class="table-responsive">
+            <table class="table table-striped table-bordered border-secondary align-middle shadow-sm">
+                <thead class="table-dark">
+                    <tr>
+                        <th>Monto</th>
+                        <th>Fecha de pago</th>
+                        <th>Vencimiento</th>
+                        <th>Estado</th>
+                        <th>Acción</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for pago in socio.pagos | sort(attribute='fecha_pago', reverse=True) %}
+                        <tr>
+                            <td>{{ pago.monto | pesos }}</td>
+                            <td>{{ pago.fecha_pago.strftime('%d/%m/%Y') }}</td>
+                            <td>{{ pago.fecha_vencimiento.strftime('%d/%m/%Y') }}</td>
+                            <td>
+                                {% if pago.fecha_vencimiento >= hoy %}
+                                    <span class="badge bg-success">Vigente</span>
+                                {% else %}
+                                    <span class="badge bg-danger">Vencido</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <form method="POST" action="/pagos/{{ pago.id }}/eliminar" onsubmit="return confirm('¿Seguro que querés eliminar este pago?');">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">Eliminar</button>
+                                </form>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div class="alert alert-warning" role="alert">
+            Este socio todavía no registra pagos.
+        </div>
+    {% endif %}
+{% endblock content %}
