@@ -25,20 +25,31 @@ def formato_pesos(valor: float) -> str:
 templates.env.filters["pesos"] = formato_pesos
 
 @app.get("/", include_in_schema=False)
-def home(request: Request, session: SessionDep, busqueda: str | None = None):
+def home(request: Request, session: SessionDep, busqueda: str | None = None, filtro: str = "todos"):
     """Renderizado de la pantalla principal: lista de socios, barra de búsqueda y ventanas de Socios/Pagos"""
     consulta = select(Socio)
     if busqueda:
         consulta = consulta.where(or_(col(Socio.nombre).contains(busqueda),
                                       col(Socio.apellido).contains(busqueda),
                                       col(Socio.dni).contains(busqueda)))
+    if filtro == "activos":
+        consulta = consulta.where(Socio.activo == True)
+    elif filtro == "inactivos":
+        consulta = consulta.where(Socio.activo == False)
+    
     consulta = consulta.order_by(Socio.apellido, Socio.nombre)
     socios = session.exec(consulta).all()
+    
+    if filtro == "vencida":
+        socios = [s for s in socios if s.activo and s.estado_cuota == "Vencida"]
+    elif filtro == "por_vencer":
+        socios = [s for s in socios if s.activo and s.estado_cuota == "Por vencer"]
+        
     por_vencer = [s for s in socios if s.activo and s.estado_cuota == "Por vencer"]
     vencidas = [s for s in socios if s.activo and s.estado_cuota == "Vencida"]
     return templates.TemplateResponse(request,
                                       "home.html",
-                                      {"socios": socios, "por_vencer": por_vencer, "vencidas": vencidas, "busqueda": busqueda})
+                                      {"socios": socios, "por_vencer": por_vencer, "vencidas": vencidas, "busqueda": busqueda, "filtro": filtro})
     
 @app.get("/nuevo-socio", include_in_schema=False)
 def devolver_formulario(request: Request):
@@ -51,8 +62,8 @@ def agregar_socio(request: Request,
                   apellido: Annotated[str, Form()],
                   dni: Annotated[str, Form()],
                   session: SessionDep,
-                  telefono: Annotated[str | None, Form()] = None
-):
+                  telefono: Annotated[str | None, Form()] = None,
+                  observacion: Annotated[str | None, Form()] = None):
     """Creador del nuevo socio a partir del formulario anterior"""
     if not dni.isdigit():
         return templates.TemplateResponse(request, "nuevo_socio.html", {"error": "El DNI debe contener solo números"})
@@ -65,7 +76,7 @@ def agregar_socio(request: Request,
     if db_socio:
         return templates.TemplateResponse(request, "nuevo_socio.html", {"error": f"Ya existe un socio con el DNI {dni}"})
     
-    miembro = Socio(nombre=nombre, apellido=apellido, telefono=telefono, dni=dni)
+    miembro = Socio(nombre=nombre, apellido=apellido, telefono=telefono, dni=dni, observacion=observacion)
     session.add(miembro)
     session.commit()
     session.refresh(miembro)
@@ -109,6 +120,7 @@ def editar_socio(
     apellido: Annotated[str, Form()],
     dni: Annotated[str, Form()],
     telefono: Annotated[str | None, Form()] = None,
+    observacion: Annotated[str | None, Form()] = None
 ):
     """Datos enviados desde la interfaz para editar un socio"""
     socio = session.get(Socio, socio_id)
@@ -129,6 +141,7 @@ def editar_socio(
     socio.apellido = apellido
     socio.dni = dni
     socio.telefono = telefono
+    socio.observacion = observacion
     
     session.add(socio)
     session.commit()

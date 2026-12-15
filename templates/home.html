@@ -4,13 +4,24 @@
     <h2 class="mb-0">Listado de Socios</h2>
     <a href="/nuevo-socio" class="btn btn-primary">+ Nuevo Socio</a>
   </div>
-  <form method="GET" action="/" class="mb-3">
-    <div class="input-group shadow-sm">
-      <input type="text" class="form-control border-secondary" name="busqueda" value="{{ busqueda or '' }}" placeholder="Buscar por nombre, apellido o DNI">
-      <button type="submit" class="btn btn-primary">Buscar</button>
-      {% if busqueda %}
-        <a href="/" class="btn btn-outline-secondary">Limpiar</a>
-      {% endif %}
+  <form method="GET" action="/" class="row g-2 mb-3">
+    <div class="col-12 col-md-8">
+      <div class="input-group shadow-sm">
+        <input type="text" class="form-control border-secondary" name="busqueda" value="{{ busqueda or '' }}" placeholder="Buscar por nombre, apellido o DNI">
+        <button type="submit" class="btn btn-primary">Buscar</button>
+        {% if busqueda or filtro %}
+          <a href="/" class="btn btn-outline-secondary">Limpiar</a>
+        {% endif %}
+      </div>
+    </div>
+    <div class="col-12 col-md-4">
+      <select name="filtro" class="form-select border-secondary shadow-sm" onchange="this.form.submit()">
+        <option value="todos" {% if filtro == 'todos' %}selected{% endif %}>Todos los socios</option>
+        <option value="activos" {% if filtro == 'activos' %}selected{% endif %}>Solo activos</option>
+        <option value="inactivos" {% if filtro == 'inactivos' %}selected{% endif %}>Inactivos</option>
+        <option value="vencida" {% if filtro == 'vencida' %}selected{% endif %}>Cuota vencida</option>
+        <option value="por_vencer" {% if filtro == 'por_vencer' %}selected{% endif %}>Por vencer</option>
+      </select>
     </div>
   </form>
   {% if not socios %}
@@ -68,6 +79,7 @@
             <th>Nombre</th>
             <th>DNI</th>
             <th>Teléfono</th>
+            <th>Observaciones</th>
             <th>Estado</th>
             <th>Acción</th>
           </tr>
@@ -82,6 +94,7 @@
               </td>
               <td>{{ socio.dni }}</td>
               <td>{{ socio.telefono or '-' }}</td>
+              <td>{{ socio.observacion or '-' }}</td>
               <td>
                 {% if socio.activo %}
                   <span class="badge bg-success">Activo</span>  <!-- Socio de alta -->

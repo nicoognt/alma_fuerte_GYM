@@ -8,13 +8,14 @@ class SocioBase(SQLModel):
     apellido: str = Field(index=True)
     nombre: str = Field(index=True)
     telefono: str | None = Field(index=True)
+    observacion: str | None = None
     activo: bool = True
 
 class Socio(SocioBase, table=True):
     """Socio que irá en la base de datos; posee el ID y las relaciones respectivas"""
     id: int | None = Field(default=None, primary_key=True)
     
-    pagos: list["Pago"] = Relationship(back_populates="socio")
+    pagos: list["Pago"] = Relationship(back_populates="socio", cascade_delete=True)
     
     @property
     def estado_cuota(self) -> str:
