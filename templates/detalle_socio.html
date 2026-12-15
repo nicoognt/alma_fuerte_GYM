@@ -2,15 +2,18 @@
 {% block content %}
     <div class="d-flex justify-content-between align-items-center mb-3">
         <h2 class="mb-0">{{ socio.apellido }}, {{ socio.nombre }}</h2>
-    <div class="d-flex gap-2">
-        {% if socio.link_whatsapp %}
-            <a href="{{ socio.link_whatsapp }}" target="_blank" rel="noopener noreferrer" class="btn btn-success">
-                💬 WhatsApp
-            </a>
-        {% endif %}
-        <a href="/socios/{{ socio.id }}/editar" class="btn btn-outline-primary">Editar</a>
-        <a href="/" class="btn btn-secondary">Volver</a>
-    </div>
+        <div class="d-flex gap-2">
+            {% if socio.link_whatsapp %}
+                <a href="{{ socio.link_whatsapp }}" target="_blank" rel="noopener noreferrer" class="btn btn-success">
+                 💬 WhatsApp
+                 </a>
+            {% endif %}
+            <a href="/socios/{{ socio.id }}/editar" class="btn btn-outline-primary">Editar</a>
+            <form method="POST" action="/socios/{{ socio.id }}/eliminar" onsubmit="return confirm('¿Seguro que querés eliminar a este socio y todo su historial de pagos?')">
+                <button type="submit" class="btn btn-danger">Eliminar socio</button>
+            </form>
+            <a href="/" class="btn btn-secondary">Volver</a>
+        </div>
     </div>
 
     <div class="card shadow-sm mb-4">

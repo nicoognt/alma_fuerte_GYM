@@ -147,6 +147,15 @@ def editar_socio(
     session.commit()
     return RedirectResponse(url="/", status_code=303)
 
+@app.post("/socios/{socio_id}/eliminar", include_in_schema=False)
+def eliminar_socio(socio_id: int, session: SessionDep):
+    """Búsqueda y eliminación de un socio y sus pagos"""
+    socio_objetivo = session.get(Socio, socio_id)
+    if socio_objetivo:
+        session.delete(socio_objetivo)
+        session.commit()
+    return RedirectResponse(url="/", status_code=303)
+        
 @app.get("/pagos", include_in_schema=False)
 def mostrar_pagos(request: Request, session: SessionDep):
     """Renderizado de la tabla con los pagos"""
@@ -162,8 +171,7 @@ def formulario_nuevo_pago(request: Request, session: SessionDep, socio_id: int |
     return templates.TemplateResponse(request, "nuevo_pago.html", {"socios": socios, "hoy": hoy, "socio_id": socio_id})
 
 @app.post("/nuevo-pago", include_in_schema=False)
-def registrar_pago(request: Request,
-                   session: SessionDep,
+def registrar_pago(session: SessionDep,
                    socio_id: Annotated[int, Form()],
                    monto: Annotated[float, Form()],
                    fecha_pago: Annotated[date, Form()]
