@@ -4,6 +4,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request, Form, HTTPException
 from fastapi.responses import RedirectResponse
 from fastapi.templating import Jinja2Templates
+from fastapi.staticfiles import StaticFiles
 from models import Socio, Pago
 from typing import Annotated
 from datetime import date
@@ -16,6 +17,7 @@ async def lifespan(app: FastAPI):
 
 """Inicio de aplicación"""
 app = FastAPI(title="Alma Fuerte GYM", lifespan=lifespan)
+app.mount("/static", StaticFiles(directory="static"), name="static")
 
 """Directorio de los HTML"""
 templates = Jinja2Templates(directory="templates")

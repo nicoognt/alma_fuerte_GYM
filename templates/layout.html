@@ -3,6 +3,7 @@
   <head>
     <meta charset="utf-8"> <!-- para usar la ñ -->
     <meta name="viewport" content="width=device-width, initial-scale=1"> <!-- que se adapte a un celular o a la pc -->
+    <link rel="icon" type="image/jpeg" href="/static/logo_ventana.jpeg">
     <title>Alma Fuerte GYM</title> <!-- título de la ventana -->
     <script>
       // Aplica el tema guardado antes de renderizar para evitar parpadeos
@@ -54,7 +55,7 @@
   <body class="bg-body-tertiary"> <!-- fondo adaptable al tema claro/oscuro -->
     <nav class="navbar navbar-dark bg-dark mb-4 border-bottom border-secondary border-opacity-25"> <!-- barra de navegacion -->
       <div class="container">
-        <a class="navbar-brand fw-bold" href="/">🏋️ Alma Fuerte GYM</a> <!-- clickeable para llevarme al inicio -->
+        <a class="navbar-brand fw-bold" href="/"><img src="/static/logo.jpeg" alt="Alma Fuerte GYM" height="38" class="me-2 rounded"> Alma Fuerte GYM</a> <!-- clickeable para llevarme al inicio -->
         <div class="navbar-nav flex-row align-items-center gap-2">
           <a class="nav-btn {% if request.url.path == '/' or request.url.path.startswith('/socios') or request.url.path == '/nuevo-socio' %}active{% endif %}" href="/">Socios</a>
           <a class="nav-btn {% if request.url.path.startswith('/pagos') or request.url.path == '/nuevo-pago' %}active{% endif %}" href="/pagos">Pagos</a>
