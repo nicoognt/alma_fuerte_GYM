@@ -59,6 +59,7 @@
         <div class="navbar-nav flex-row align-items-center gap-2">
           <a class="nav-btn {% if request.url.path == '/' or request.url.path.startswith('/socios') or request.url.path == '/nuevo-socio' %}active{% endif %}" href="/">Socios</a>
           <a class="nav-btn {% if request.url.path.startswith('/pagos') or request.url.path == '/nuevo-pago' %}active{% endif %}" href="/pagos">Pagos</a>
+          <a href="/logout" class="btn btn-outline-danger btn-sm">Salir</a>
           <button id="theme-toggle" type="button" class="nav-btn nav-btn-theme" aria-label="Cambiar tema">
             🌙 Oscuro
           </button>

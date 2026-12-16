@@ -9,6 +9,17 @@ from models import Socio, Pago
 from typing import Annotated
 from datetime import date
 from dateutil.relativedelta import relativedelta
+from starlette.middleware.sessions import SessionMiddleware
+import os
+from dotenv import load_dotenv
+
+load_dotenv()
+ADMIN_USER = os.getenv("ADMIN_USER", "admin")
+ADMIN_PASS = os.getenv("ADMIN_PASS", "almafuerte2026")
+SECRET_KEY = os.getenv("SECRET_KEY")
+
+if not SECRET_KEY:
+    raise RuntimeError("Falta definir SECRET_KEY en el .env")
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -25,6 +36,46 @@ def formato_pesos(valor: float) -> str:
     return f"${valor:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
 
 templates.env.filters["pesos"] = formato_pesos
+
+@app.middleware("http")
+async def verificar_login(request: Request, call_next):
+    """Middleware encargado de verificar que alguien está logueado antes de usar las rutas"""
+    rutas_libres = ["/login", "/static"]
+    if not any(request.url.path.startswith(r) for r in rutas_libres):
+        if not request.session.get("logueado"):
+            return RedirectResponse(url="/login", status_code=303)
+    return await call_next(request)
+app.add_middleware(
+    SessionMiddleware,
+    secret_key=SECRET_KEY,
+    max_age=60 * 60 * 24 * 7,
+)
+
+@app.get("/login", include_in_schema=False)
+def vista_login(request: Request):
+    if request.session.get("logueado"):
+        return RedirectResponse(url="/", status_code=303)
+    return templates.TemplateResponse(request=request, name="login.html")
+
+@app.post("/login", include_in_schema=False)
+def procesar_login(request: Request, usuario: Annotated[str, Form()], password: Annotated[str, Form()]):
+    """Revisa los datos de campo ingresados para saber si es un usuario"""
+    if usuario == ADMIN_USER and password == ADMIN_PASS:
+        request.session["logueado"] = True
+        return RedirectResponse(url="/", status_code=303)
+    
+    return templates.TemplateResponse(
+        request=request,
+        name="login.html",
+        context={"error": "Usuario o contraseña incorrectos"},
+        status_code=401,
+    )
+
+@app.get("/logout", include_in_schema=False)
+def logout(request: Request):
+    """Borra el diccionario de request para eliminar las cookies"""
+    request.session.clear()
+    return RedirectResponse(url="/login", status_code=303)
 
 @app.get("/", include_in_schema=False)
 def home(request: Request, session: SessionDep, busqueda: str | None = None, filtro: str = "todos"):

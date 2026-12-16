@@ -17,3 +17,6 @@ __pycache__/
 
 # Archivos de prueba
 practice_tool.py
+
+# Archivo de entorno
+.env

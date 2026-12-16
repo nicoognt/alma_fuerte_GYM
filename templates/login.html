@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="es" data-bs-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Iniciar Sesión - Alma Fuerte GYM</title>
+    <link rel="icon" type="image/jpeg" href="/static/logo.jpeg">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-dark d-flex align-items-center justify-content-center vh-100">
+    <div class="card shadow-lg border-secondary" style="width: 100%; max-width: 400px;">
+        <div class="card-body p-4">
+            <div class="text-center mb-4">
+                <!-- Ajustá el nombre del archivo si tu logo grande se llama distinto -->
+                <img src="/static/logo.jpeg" alt="Alma Fuerte GYM" class="img-fluid rounded mb-2" style="max-height: 140px;">
+                <h5 class="text-secondary mt-2">Panel de Administración</h5>
+            </div>
+
+            {% if error %}
+                <div class="alert alert-danger py-2 text-center" role="alert">
+                    {{ error }}
+                </div>
+            {% endif %}
+
+            <form method="POST" action="/login">
+                <div class="mb-3">
+                    <label for="usuario" class="form-label">Usuario</label>
+                    <input type="text" class="form-control" id="usuario" name="usuario" required autofocus>
+                </div>
+                <div class="mb-3">
+                    <label for="password" class="form-label">Contraseña</label>
+                    <input type="password" class="form-control" id="password" name="password" required>
+                </div>
+                <button type="submit" class="btn btn-primary w-100 mt-2">Ingresar</button>
+            </form>
+        </div>
+    </div>
+</body>
+</html>
