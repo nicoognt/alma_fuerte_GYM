@@ -2,20 +2,50 @@
 {% block content %}
 <form method="POST" action="/nuevo-pago" class="bg-body p-4 rounded shadow-sm border">
     <div class="mb-3">
-        <label for="socio_id" class="form-label">Socio</label>
-        <select class="form-select" id="socio_id" name="socio_id" required>
-            {% if not socio_id %}
-                <option value="" selected disabled>Elegí un socio...</option>
-            {% endif %}
-            {% for socio in socios %}
-                {% if socio.id == socio_id %}
-                    <option value="{{ socio.id }}" selected>{{ socio.apellido }}, {{ socio.nombre }} (DNI: {{ socio.dni }})</option>
-                {% else %}
-                    <option value="{{ socio.id }}">{{ socio.apellido }}, {{ socio.nombre }} (DNI: {{ socio.dni }})</option>
-                {% endif %}
+        <label for="buscador" class="form-label">Socio</label>
+        <input type="text" id="buscador" class="form-control" placeholder="Buscar por nombre o DNI..." autocomplete="off" required>
+        <input type="hidden" name="socio_id" id="socio_id">
+
+        <div id="lista" class="list-group mt-1" style="max-height: 200px; overflow-y: auto; display: none;">
+            {% for s in socios %}
+                <button type="button" class="list-group-item list-group-item-action" data-id="{{ s.id }}"
+                onclick="elegirSocio(this.dataset.id, this.textContent.trim())">
+                {{ s.apellido }}, {{ s.nombre }}{% if s.dni %} - {{ s.dni }}{% endif %}
+                </button>
             {% endfor %}
-        </select>
+        </div>
     </div>
+
+    <script>
+        const buscador = document.getElementById("buscador");
+        const socioId = document.getElementById("socio_id");
+        const lista = document.getElementById("lista");
+        const botones = document.querySelectorAll("#lista button");
+
+        buscador.oninput = () => {
+            const texto = buscador.value.trim().toLowerCase();
+            socioId.value = "";
+            lista.style.display = texto ? "block" : "none";
+
+            for (const btn of botones) {
+                const coincide = btn.textContent.toLowerCase().includes(texto);
+                btn.style.display = coincide ? "block" : "none";
+            }
+        };
+
+        function elegirSocio(id, nombre) {
+            buscador.value = nombre;
+            socioId.value = id;
+            lista.style.display = "none";
+        }
+
+        buscador.form.onsubmit = () => {
+            if (!socioId.value) {
+                alert("Elegí un socio de la lista.");
+                return false;
+            }
+        };
+    </script>
 
     <div class="mb-3">
         <label for="monto" class="form-label">Monto ($)</label>
