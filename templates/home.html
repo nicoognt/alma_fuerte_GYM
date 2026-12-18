@@ -1,6 +1,6 @@
 {% extends "layout.html" %}
 {% block content %}
-  <div class="d-flex justify-content-between align-items-center mb-3">
+  <div class="d-flex justify-content-between align-items-center mb-2">
     <h2 class="mb-0">Listado de Socios</h2>
     <a href="/nuevo-socio" class="btn btn-primary">+ Nuevo Socio</a>
   </div>
@@ -35,7 +35,7 @@
       </div>
     {% endif %}
     
-{% else %}
+  {% else %}
   <!-- La tabla entera solo se dibuja si SÍ hay socios -->
   {% if vencidas %}
     <div class="alert alert-danger" role="alert">
@@ -72,6 +72,55 @@
       </ul>
     </div>
   {% endif %}
+  <div class="row g-2 mb-3">
+    <div class="col-12 col-sm-4 col-md-4">
+      <div class="card h-100">
+        <div class="card-body">
+          <div class="text-body-secondary small">Suscriptores totales</div>
+          <div class="fs-3 fw-bold">{{ resumen.total }}</div>
+        </div>
+      </div>
+    </div>
+    <div class="col-12 col-sm-4 col-md-4">
+      <div class="card h-100">
+        <div class="card-body">
+          <div class="text-body-secondary small">Suscriptores activos</div>
+          <div class="fs-3 fw-bold">{{ resumen.activos }}</div>
+        </div>
+      </div>
+    </div>
+    <div class="col-12 col-sm-4 col-md-4">
+      <div class="card h-100">
+        <div class="card-body">
+          <div class="text-body-secondary small">Suscriptores inactivos</div>
+          <div class="fs-3 fw-bold">{{ resumen.inactivos }}</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="progress-stacked mb-4">
+    <div class="progress" role="progressbar" aria-valuenow="{{ resumen.ptj_al_dia }}" aria-valuemin="0" aria-valuemax="100" style="width: {{ resumen.ptj_al_dia }}%">
+      <div class="progress-bar bg-success">
+        {% if resumen.ptj_al_dia >= 8 %}{{ resumen.ptj_al_dia }}%{% endif %}
+      </div>
+    </div>
+    <div class="progress" role="progressbar" aria-valuenow="{{ resumen.ptj_por_vencer }}" aria-valuemin="0" aria-valuemax="100" style="width: {{ resumen.ptj_por_vencer }}%">
+      <div class="progress-bar bg-warning">
+        {% if resumen.ptj_por_vencer >= 8 %}{{ resumen.ptj_por_vencer }}%{% endif %}
+      </div>
+    </div>
+    <div class="progress" role="progressbar" aria-valuenow="{{ resumen.ptj_vencidos }}" aria-valuemin="0" aria-valuemax="100" style="width: {{ resumen.ptj_vencidos }}%">
+      <div class="progress-bar bg-danger">
+        {% if resumen.ptj_vencidos >= 8 %}{{ resumen.ptj_vencidos }}%{% endif %}
+      </div>
+    </div>
+    <div class="progress" role="progressbar" aria-valuenow="{{ resumen.ptj_sin_pagos }}" aria-valuemin="0" aria-valuemax="100" style="width: {{ resumen.ptj_sin_pagos }}%">
+      <div class="progress-bar bg-secondary">
+        {% if resumen.ptj_sin_pagos >= 8 %}{{ resumen.ptj_sin_pagos }}%{% endif %}
+      </div>
+    </div>
+    
+  </div>
     <div class="table-responsive">
       <table class="table table-striped table-bordered border-secondary align-middle shadow-sm">
         <thead class="table-dark">

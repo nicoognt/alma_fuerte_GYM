@@ -3,8 +3,10 @@
 <form method="POST" action="/nuevo-pago" class="bg-body p-4 rounded shadow-sm border">
     <div class="mb-3">
         <label for="buscador" class="form-label">Socio</label>
-        <input type="text" id="buscador" class="form-control" placeholder="Buscar por nombre o DNI..." autocomplete="off" required>
-        <input type="hidden" name="socio_id" id="socio_id">
+        <input type="text" id="buscador" class="form-control" placeholder="Buscar por nombre o DNI..." autocomplete="off" 
+        value="{% if socio_seleccionado %}{{ socio_seleccionado.apellido }}, {{ socio_seleccionado.nombre }}{% if socio_seleccionado.dni %} - {{ socio_seleccionado.dni }}{% endif %}{% endif %}" required>
+        <input type="hidden" name="socio_id" id="socio_id"
+        value="{{ socio_seleccionado.id if socio_seleccionado else '' }}">
 
         <div id="lista" class="list-group mt-1" style="max-height: 200px; overflow-y: auto; display: none;">
             {% for s in socios %}

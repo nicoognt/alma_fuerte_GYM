@@ -77,6 +77,49 @@ def logout(request: Request):
     request.session.clear()
     return RedirectResponse(url="/login", status_code=303)
 
+def generar_resumen(socios):
+    """Función auxiliar usada para generar los números de socios en los distintos estados"""
+    resumen: dict = {"total": len(socios),
+                     "activos": 0,
+                     "inactivos": 0,
+                     "al_dia": 0,
+                     "por_vencer": 0,
+                     "vencidos": 0,
+                     "sin_pagos": 0,
+                     "ptj_activos": 0,
+                     "ptj_inactivos": 0,
+                     "ptj_al_dia": 0,
+                     "ptj_por_vencer": 0,
+                     "ptj_vencidos": 0,
+                     "ptj_sin_pagos": 0,
+                    }
+    for s in socios:
+        if s.activo:
+            resumen["activos"] += 1
+            estado = s.estado_cuota
+            if estado == "Al día":
+                resumen["al_dia"] += 1
+            elif estado == "Por vencer":
+                resumen["por_vencer"] += 1
+            elif estado == "Vencida":
+                resumen["vencidos"] += 1
+            else:
+                resumen["sin_pagos"] += 1
+        else:
+            resumen["inactivos"] += 1
+    
+    if resumen["total"] > 0:
+        resumen["ptj_activos"] = round(resumen["activos"] / resumen["total"] * 100)
+        resumen["ptj_inactivos"] = round(resumen["inactivos"] / resumen["total"] * 100)
+    
+    if resumen["activos"] > 0:
+        resumen["ptj_al_dia"] = round(resumen["al_dia"] / resumen["activos"] * 100)
+        resumen["ptj_por_vencer"] = round(resumen["por_vencer"] / resumen["activos"] * 100)
+        resumen["ptj_vencidos"] = round(resumen["vencidos"] / resumen["activos"] * 100)
+        resumen["ptj_sin_pagos"] = round(resumen["sin_pagos"] / resumen["activos"] * 100)
+    
+    return resumen
+
 @app.get("/", include_in_schema=False)
 def home(request: Request, session: SessionDep, busqueda: str | None = None, filtro: str = "todos"):
     """Renderizado de la pantalla principal: lista de socios, barra de búsqueda y ventanas de Socios/Pagos"""
@@ -92,6 +135,8 @@ def home(request: Request, session: SessionDep, busqueda: str | None = None, fil
     
     consulta = consulta.order_by(Socio.apellido, Socio.nombre)
     socios = session.exec(consulta).all()
+    lista_total = session.exec(select(Socio)).all()
+    resumen: dict = generar_resumen(lista_total)
     
     if filtro == "vencida":
         socios = [s for s in socios if s.activo and s.estado_cuota == "Vencida"]
@@ -102,7 +147,7 @@ def home(request: Request, session: SessionDep, busqueda: str | None = None, fil
     vencidas = [s for s in socios if s.activo and s.estado_cuota == "Vencida"]
     return templates.TemplateResponse(request,
                                       "home.html",
-                                      {"socios": socios, "por_vencer": por_vencer, "vencidas": vencidas, "busqueda": busqueda, "filtro": filtro})
+                                      {"socios": socios, "por_vencer": por_vencer, "vencidas": vencidas, "busqueda": busqueda, "filtro": filtro, "resumen": resumen})
     
 @app.get("/nuevo-socio", include_in_schema=False)
 def devolver_formulario(request: Request):
@@ -220,8 +265,9 @@ def mostrar_pagos(request: Request, session: SessionDep):
 def formulario_nuevo_pago(request: Request, session: SessionDep, socio_id: int | None = None):
     """Renderizado de la ficha para registrar un pago"""
     socios = session.exec(select(Socio).where(Socio.activo == True).order_by(Socio.apellido, Socio.nombre)).all()
+    socio_seleccionado = session.get(Socio, socio_id) if socio_id else None
     hoy = date.today()
-    return templates.TemplateResponse(request, "nuevo_pago.html", {"socios": socios, "hoy": hoy, "socio_id": socio_id})
+    return templates.TemplateResponse(request, "nuevo_pago.html", {"socios": socios, "hoy": hoy, "socio_id": socio_id, "socio_seleccionado": socio_seleccionado})
 
 @app.post("/nuevo-pago", include_in_schema=False)
 def registrar_pago(session: SessionDep,
