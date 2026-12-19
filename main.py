@@ -11,15 +11,23 @@ from datetime import date
 from dateutil.relativedelta import relativedelta
 from starlette.middleware.sessions import SessionMiddleware
 import os
+import secrets
 from dotenv import load_dotenv
 
 load_dotenv()
-ADMIN_USER = os.getenv("ADMIN_USER", "admin")
-ADMIN_PASS = os.getenv("ADMIN_PASS", "almafuerte2026")
-SECRET_KEY = os.getenv("SECRET_KEY")
 
-if not SECRET_KEY:
-    raise RuntimeError("Falta definir SECRET_KEY en el .env")
+def obtener_env(nombre: str) -> str:
+    valor = os.getenv(nombre)
+    if not valor:
+        raise RuntimeError(f"Falta definir {nombre} en las variables de entorno")
+    return valor
+
+ADMIN_USER = obtener_env("ADMIN_USER")
+ADMIN_PASS = obtener_env("ADMIN_PASS")
+SECRET_KEY = obtener_env("SECRET_KEY")
+
+if not ADMIN_USER or not ADMIN_PASS or not SECRET_KEY:
+    raise RuntimeError("Faltan definir ADMIN_USER, ADMIN_PASS o SECRET_KEY en las variables de entorno")
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -40,7 +48,7 @@ templates.env.filters["pesos"] = formato_pesos
 @app.middleware("http")
 async def verificar_login(request: Request, call_next):
     """Middleware encargado de verificar que alguien está logueado antes de usar las rutas"""
-    rutas_libres = ["/login", "/static"]
+    rutas_libres = ["/login", "/static/"]
     if not any(request.url.path.startswith(r) for r in rutas_libres):
         if not request.session.get("logueado"):
             return RedirectResponse(url="/login", status_code=303)
@@ -60,7 +68,7 @@ def vista_login(request: Request):
 @app.post("/login", include_in_schema=False)
 def procesar_login(request: Request, usuario: Annotated[str, Form()], password: Annotated[str, Form()]):
     """Revisa los datos de campo ingresados para saber si es un usuario"""
-    if usuario == ADMIN_USER and password == ADMIN_PASS:
+    if secrets.compare_digest(usuario.encode("utf-8"), ADMIN_USER.encode("utf-8")) and secrets.compare_digest(password.encode("utf-8"), ADMIN_PASS.encode("utf-8")):
         request.session["logueado"] = True
         return RedirectResponse(url="/", status_code=303)
     
@@ -125,9 +133,9 @@ def home(request: Request, session: SessionDep, busqueda: str | None = None, fil
     """Renderizado de la pantalla principal: lista de socios, barra de búsqueda y ventanas de Socios/Pagos"""
     consulta = select(Socio)
     if busqueda:
-        consulta = consulta.where(or_(col(Socio.nombre).contains(busqueda),
-                                      col(Socio.apellido).contains(busqueda),
-                                      col(Socio.dni).contains(busqueda)))
+        consulta = consulta.where(or_(col(Socio.nombre).ilike(f"%{busqueda.strip()}%"),
+                                      col(Socio.apellido).ilike(f"%{busqueda.strip()}%"),
+                                      col(Socio.dni).ilike(f"%{busqueda.strip()}%")))
     if filtro == "activos":
         consulta = consulta.where(Socio.activo == True)
     elif filtro == "inactivos":
@@ -143,11 +151,9 @@ def home(request: Request, session: SessionDep, busqueda: str | None = None, fil
     elif filtro == "por_vencer":
         socios = [s for s in socios if s.activo and s.estado_cuota == "Por vencer"]
         
-    por_vencer = [s for s in socios if s.activo and s.estado_cuota == "Por vencer"]
-    vencidas = [s for s in socios if s.activo and s.estado_cuota == "Vencida"]
     return templates.TemplateResponse(request,
                                       "home.html",
-                                      {"socios": socios, "por_vencer": por_vencer, "vencidas": vencidas, "busqueda": busqueda, "filtro": filtro, "resumen": resumen})
+                                      {"socios": socios, "busqueda": busqueda, "filtro": filtro, "resumen": resumen})
     
 @app.get("/nuevo-socio", include_in_schema=False)
 def devolver_formulario(request: Request):
@@ -163,8 +169,15 @@ def agregar_socio(request: Request,
                   telefono: Annotated[str | None, Form()] = None,
                   observacion: Annotated[str | None, Form()] = None):
     """Creador del nuevo socio a partir del formulario anterior"""
+    nombre = nombre.strip()
+    apellido = apellido.strip()
+    dni = dni.strip()
+    telefono = (telefono or "").strip() or None
+    observacion = (observacion or "").strip() or None
     if not dni.isdigit():
         return templates.TemplateResponse(request, "nuevo_socio.html", {"error": "El DNI debe contener solo números"})
+    if len(dni) != 7 and len(dni) != 8:
+        return templates.TemplateResponse(request, "nuevo_socio.html", {"error": "El DNI no tiene la cantidad correcta de dígitos"})
     if telefono:
         tel_limpio = telefono.replace("-", "").replace(" ", "").replace("+", "")
         if not tel_limpio.isdigit():
@@ -221,6 +234,11 @@ def editar_socio(
     observacion: Annotated[str | None, Form()] = None
 ):
     """Datos enviados desde la interfaz para editar un socio"""
+    nombre = nombre.strip()
+    apellido = apellido.strip()
+    dni = dni.strip()
+    telefono = (telefono or "").strip() or None
+    observacion = (observacion or "").strip() or None
     socio = session.get(Socio, socio_id)
     if not socio:
         return RedirectResponse(url="/", status_code=303)
@@ -230,6 +248,8 @@ def editar_socio(
     
     if not dni.isdigit():
           return templates.TemplateResponse(request, "editar_socio.html", {"socio": socio, "error": "El DNI debe contener solo números"})
+    if len(dni) != 7 and len(dni) != 8:
+        return templates.TemplateResponse(request, "editar_socio.html", {"error": "El DNI no tiene la cantidad correcta de dígitos", "socio": socio})
     if telefono:
         tel_limpio = telefono.replace("-", "").replace(" ", "").replace("+", "")
         if not tel_limpio.isdigit():
@@ -267,16 +287,31 @@ def formulario_nuevo_pago(request: Request, session: SessionDep, socio_id: int |
     socios = session.exec(select(Socio).where(Socio.activo == True).order_by(Socio.apellido, Socio.nombre)).all()
     socio_seleccionado = session.get(Socio, socio_id) if socio_id else None
     hoy = date.today()
-    return templates.TemplateResponse(request, "nuevo_pago.html", {"socios": socios, "hoy": hoy, "socio_id": socio_id, "socio_seleccionado": socio_seleccionado})
+    return templates.TemplateResponse(request, "nuevo_pago.html", {"socios": socios, "hoy": hoy, "socio_seleccionado": socio_seleccionado})
 
 @app.post("/nuevo-pago", include_in_schema=False)
-def registrar_pago(session: SessionDep,
+def registrar_pago(request: Request,
+                   session: SessionDep,
                    socio_id: Annotated[int, Form()],
                    monto: Annotated[float, Form()],
                    fecha_pago: Annotated[date, Form()]
 ):
     """Creación y registro de un pago"""
+    error = None
+    socio_seleccionado = session.get(Socio, socio_id)
     fecha_vencimiento = fecha_pago + relativedelta(months=1)
+    if monto <= 0:
+        error = "El monto no puede ser negativo ni cero"
+    elif not socio_seleccionado:
+        error = "No se encontró a ningún socio"
+    
+    if error:
+        socios = session.exec(select(Socio).where(Socio.activo == True).order_by(Socio.apellido, Socio.nombre)).all()
+        return templates.TemplateResponse(request, "nuevo_pago.html", {"error": error, "socios": socios, "socio_seleccionado": socio_seleccionado, "hoy": fecha_pago}, status_code=400)
+    if socio_seleccionado and not socio_seleccionado.activo and fecha_vencimiento >= date.today():
+        socio_seleccionado.activo = True
+        session.add(socio_seleccionado)
+    
     pago_realizado = Pago(socio_id=socio_id,
                           monto=monto,
                           fecha_pago=fecha_pago,

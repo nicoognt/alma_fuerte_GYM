@@ -9,7 +9,7 @@
       <div class="input-group shadow-sm">
         <input type="text" class="form-control border-secondary" name="busqueda" value="{{ busqueda or '' }}" placeholder="Buscar por nombre, apellido o DNI">
         <button type="submit" class="btn btn-primary">Buscar</button>
-        {% if busqueda or filtro %}
+        {% if busqueda or (filtro and filtro != 'todos') %}
           <a href="/" class="btn btn-outline-secondary">Limpiar</a>
         {% endif %}
       </div>
@@ -24,10 +24,104 @@
       </select>
     </div>
   </form>
+
+  <div class="row g-2 mb-3">
+    <div class="col-12 col-sm-4">
+      <div class="card h-100">
+        <div class="card-body py-2 px-3">
+          <div class="text-body-secondary small">Socios totales</div>
+          <div class="fs-3 fw-bold">{{ resumen.total }}</div>
+        </div>
+      </div>
+    </div>
+    <div class="col-12 col-sm-4">
+      <div class="card h-100">
+        <div class="card-body py-2 px-3">
+          <div class="text-body-secondary small">Socios activos</div>
+          <div class="d-flex align-items-baseline gap-2">
+            <span class="fs-3 fw-bold">{{ resumen.activos }}</span>
+            <span class="small text-body-secondary">({{ resumen.ptj_activos }}%)</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-12 col-sm-4">
+      <div class="card h-100">
+        <div class="card-body py-2 px-3">
+          <div class="text-body-secondary small">Socios inactivos</div>
+          <div class="d-flex align-items-baseline gap-2">
+            <span class="fs-3 fw-bold">{{ resumen.inactivos }}</span>
+            <span class="small text-body-secondary">({{ resumen.ptj_inactivos }}%)</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card mb-3">
+    <div class="card-body py-2 px-3">
+      <div class="text-body-secondary small mb-2">
+        Estado de cuotas (sobre {{ resumen.activos }} {{ "activo" if resumen.activos == 1 else "activos" }})
+      </div>
+      {% if resumen.activos > 0 %}
+        <div class="progress-stacked">
+          <div class="progress" role="progressbar" aria-valuenow="{{ resumen.ptj_al_dia }}" aria-valuemin="0" aria-valuemax="100" style="width: {{ resumen.ptj_al_dia }}%">
+            <div class="progress-bar bg-success">
+              {% if resumen.ptj_al_dia >= 8 %}{{ resumen.ptj_al_dia }}%{% endif %}
+            </div>
+          </div>
+          <div class="progress" role="progressbar" aria-valuenow="{{ resumen.ptj_por_vencer }}" aria-valuemin="0" aria-valuemax="100" style="width: {{ resumen.ptj_por_vencer }}%">
+            <div class="progress-bar bg-warning text-dark">
+              {% if resumen.ptj_por_vencer >= 8 %}{{ resumen.ptj_por_vencer }}%{% endif %}
+            </div>
+          </div>
+          <div class="progress" role="progressbar" aria-valuenow="{{ resumen.ptj_vencidos }}" aria-valuemin="0" aria-valuemax="100" style="width: {{ resumen.ptj_vencidos }}%">
+            <div class="progress-bar bg-danger">
+              {% if resumen.ptj_vencidos >= 8 %}{{ resumen.ptj_vencidos }}%{% endif %}
+            </div>
+          </div>
+          <div class="progress" role="progressbar" aria-valuenow="{{ resumen.ptj_sin_pagos }}" aria-valuemin="0" aria-valuemax="100" style="width: {{ resumen.ptj_sin_pagos }}%">
+            <div class="progress-bar bg-secondary">
+              {% if resumen.ptj_sin_pagos >= 8 %}{{ resumen.ptj_sin_pagos }}%{% endif %}
+            </div>
+          </div>
+        </div>
+        <div class="d-flex flex-wrap gap-3 small mt-2">
+          <span><span class="text-success">●</span> Al día: <strong>{{ resumen.al_dia }}</strong> ({{ resumen.ptj_al_dia }}%)</span>
+          <span><span class="text-warning">●</span> Por vencer: <strong>{{ resumen.por_vencer }}</strong> ({{ resumen.ptj_por_vencer }}%)</span>
+          <span><span class="text-danger">●</span> Vencidas: <strong>{{ resumen.vencidos }}</strong> ({{ resumen.ptj_vencidos }}%)</span>
+          <span><span class="text-secondary">●</span> Sin pagos: <strong>{{ resumen.sin_pagos }}</strong> ({{ resumen.ptj_sin_pagos }}%)</span>
+        </div>
+      {% else %}
+        <div class="text-body-secondary small">Todavía no hay socios activos.</div>
+      {% endif %}
+    </div>
+  </div>
+
+  {% if resumen.vencidos > 0 and filtro != "vencida" %}
+  <div class="alert alert-danger py-2 mb-2 d-flex justify-content-between align-items-center gap-2" role="alert">
+    <span>
+      <strong>Atención:</strong> hay <strong>{{ resumen.vencidos }}</strong>
+      {{ "socio con la cuota vencida" if resumen.vencidos == 1 else "socios con la cuota vencida" }}.
+    </span>
+    <a href="/?filtro=vencida" class="btn btn-sm btn-outline-danger">Ver vencidos</a>
+  </div>
+  {% endif %}
+
+  {% if resumen.por_vencer > 0 and filtro != "por_vencer" %}
+  <div class="alert alert-warning py-2 mb-3 d-flex justify-content-between align-items-center gap-2" role="alert">
+    <span>
+      <strong>Atención:</strong> hay <strong>{{ resumen.por_vencer }}</strong>
+      {{ "socio con la cuota por vencer" if resumen.por_vencer == 1 else "socios con la cuota por vencer" }}.
+    </span>
+    <a href="/?filtro=por_vencer" class="btn btn-sm btn-warning text-dark">Ver por vencer</a>
+  </div>
+  {% endif %}
+
   {% if not socios %}
-    {% if busqueda %}
+    {% if busqueda or (filtro and filtro != 'todos') %}
       <div class="alert alert-info" role="alert">
-        No se encontraron socios para "<strong>{{ busqueda }}</strong>".
+        No se encontraron socios para el filtro o búsqueda actual.
       </div>
     {% else %}
       <div class="alert alert-warning" role="alert">
@@ -37,90 +131,6 @@
     
   {% else %}
   <!-- La tabla entera solo se dibuja si SÍ hay socios -->
-  {% if vencidas %}
-    <div class="alert alert-danger" role="alert">
-      <strong>Atención:</strong> Los siguientes socios tienen su membresía vencida:
-      <ul class="mb-0 mt-2 list-unstyled">
-        {% for socio in vencidas %}
-          <li class="d-flex align-items-center gap-2 mb-1">
-            <a href="/socios/{{ socio.id }}" class="alert-link">{{ socio.nombre }} {{ socio.apellido }}</a>
-            {% if socio.link_whatsapp %}
-              <a href="{{ socio.link_whatsapp }}" target="_blank" rel="noopener noreferrer" class="btn btn-success btn-sm py-0 px-2">
-                💬 Avisar
-              </a>
-            {% endif %}
-          </li>
-        {% endfor %}
-      </ul>
-    </div>
-  {% endif %}
-    
-  {% if por_vencer %}
-    <div class="alert alert-warning" role="alert">
-      <strong>Atención:</strong> La membresía de los siguientes socios vence pronto:
-      <ul class="mb-0 mt-2 list-unstyled">
-        {% for socio in por_vencer %}
-          <li class="d-flex align-items-center gap-2 mb-1">
-            <a href="/socios/{{ socio.id }}" class="alert-link">{{ socio.nombre }} {{ socio.apellido }}</a>
-            {% if socio.link_whatsapp %}
-              <a href="{{ socio.link_whatsapp }}" target="_blank" rel="noopener noreferrer" class="btn btn-success btn-sm py-0 px-2">
-                💬 Avisar
-              </a>
-            {% endif %}
-          </li>
-        {% endfor %}
-      </ul>
-    </div>
-  {% endif %}
-  <div class="row g-2 mb-3">
-    <div class="col-12 col-sm-4 col-md-4">
-      <div class="card h-100">
-        <div class="card-body">
-          <div class="text-body-secondary small">Suscriptores totales</div>
-          <div class="fs-3 fw-bold">{{ resumen.total }}</div>
-        </div>
-      </div>
-    </div>
-    <div class="col-12 col-sm-4 col-md-4">
-      <div class="card h-100">
-        <div class="card-body">
-          <div class="text-body-secondary small">Suscriptores activos</div>
-          <div class="fs-3 fw-bold">{{ resumen.activos }}</div>
-        </div>
-      </div>
-    </div>
-    <div class="col-12 col-sm-4 col-md-4">
-      <div class="card h-100">
-        <div class="card-body">
-          <div class="text-body-secondary small">Suscriptores inactivos</div>
-          <div class="fs-3 fw-bold">{{ resumen.inactivos }}</div>
-        </div>
-      </div>
-    </div>
-  </div>
-  <div class="progress-stacked mb-4">
-    <div class="progress" role="progressbar" aria-valuenow="{{ resumen.ptj_al_dia }}" aria-valuemin="0" aria-valuemax="100" style="width: {{ resumen.ptj_al_dia }}%">
-      <div class="progress-bar bg-success">
-        {% if resumen.ptj_al_dia >= 8 %}{{ resumen.ptj_al_dia }}%{% endif %}
-      </div>
-    </div>
-    <div class="progress" role="progressbar" aria-valuenow="{{ resumen.ptj_por_vencer }}" aria-valuemin="0" aria-valuemax="100" style="width: {{ resumen.ptj_por_vencer }}%">
-      <div class="progress-bar bg-warning">
-        {% if resumen.ptj_por_vencer >= 8 %}{{ resumen.ptj_por_vencer }}%{% endif %}
-      </div>
-    </div>
-    <div class="progress" role="progressbar" aria-valuenow="{{ resumen.ptj_vencidos }}" aria-valuemin="0" aria-valuemax="100" style="width: {{ resumen.ptj_vencidos }}%">
-      <div class="progress-bar bg-danger">
-        {% if resumen.ptj_vencidos >= 8 %}{{ resumen.ptj_vencidos }}%{% endif %}
-      </div>
-    </div>
-    <div class="progress" role="progressbar" aria-valuenow="{{ resumen.ptj_sin_pagos }}" aria-valuemin="0" aria-valuemax="100" style="width: {{ resumen.ptj_sin_pagos }}%">
-      <div class="progress-bar bg-secondary">
-        {% if resumen.ptj_sin_pagos >= 8 %}{{ resumen.ptj_sin_pagos }}%{% endif %}
-      </div>
-    </div>
-    
-  </div>
     <div class="table-responsive">
       <table class="table table-striped table-bordered border-secondary align-middle shadow-sm">
         <thead class="table-dark">

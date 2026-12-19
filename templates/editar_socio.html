@@ -20,7 +20,8 @@
             <label for="dni" class="form-label">DNI</label>
             <input type="text" class="form-control" id="dni" name="dni"
             pattern="[0-9]{7,8}"
-            oninvalid="this.setCustomValidity('No se permiten letras')"
+            maxlength="8"
+            oninvalid="this.setCustomValidity('Ingresá 7 u 8 números sin puntos')"
             oninput="this.setCustomValidity('')"
             value="{{ socio.dni }}" required>
         </div>

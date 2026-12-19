@@ -6,44 +6,47 @@
 </div>
 
 {% if pagos %}
-    <table class="table table-striped table-bordered border-secondary align-middle shadow-sm">
-        <thead class="table-dark">
-            <tr>
-                <th>Socio</th>
-                <th>Monto</th>
-                <th>Fecha de pago</th>
-                <th>Vencimiento</th>
-                <th>Estado</th>
-                <th>Acción</th>
-            </tr>
-        </thead>
-        <tbody>
-            {% for pago in pagos %}
+    <div class="table-responsive">
+        <table class="table table-striped table-bordered border-secondary align-middle shadow-sm">
+            <thead class="table-dark">
                 <tr>
-                    <td>
-                        <a href="/socios/{{ pago.socio.id }}" class="text-decoration-none fw-bold">
-                            {{ pago.socio.apellido }}, {{ pago.socio.nombre }}
-                        </a>
-                    </td>
-                    <td>{{ pago.monto | pesos}}</td>
-                    <td>{{ pago.fecha_pago.strftime('%d/%m/%Y') }}</td>
-                    <td>{{ pago.fecha_vencimiento.strftime('%d/%m/%Y') }}</td>
-                    <td>
-                        {% if pago.fecha_vencimiento >= hoy %}
-                            <span class="badge bg-success">Vigente</span>
-                        {% else %}
-                            <span class="badge bg-danger">Vencido</span>
-                        {% endif %}
-                    </td>
-                    <td>
-                        <form method="POST" action="/pagos/{{ pago.id }}/eliminar" onsubmit="return confirm('¿Seguro que querés eliminar este pago?');">
-                            <button type="submit" class="btn btn-sm btn-outline-danger">Eliminar</button>
-                        </form>
-                    </td>
+                    <th>Socio</th>
+                    <th>Monto</th>
+                    <th>Fecha de pago</th>
+                    <th>Vencimiento</th>
+                    <th>Estado</th>
+                    <th>Acción</th>
                 </tr>
-            {% endfor %}
-        </tbody>
+            </thead>
+            <tbody>
+                {% for pago in pagos %}
+                    <tr>
+                        <td>
+                            <a href="/socios/{{ pago.socio.id }}" class="text-decoration-none fw-bold">
+                                {{ pago.socio.apellido }}, {{ pago.socio.nombre }}
+                            </a>
+                        </td>
+                        <td>{{ pago.monto | pesos}}</td>
+                        <td>{{ pago.fecha_pago.strftime('%d/%m/%Y') }}</td>
+                        <td>{{ pago.fecha_vencimiento.strftime('%d/%m/%Y') }}</td>
+                        <td>
+                            {% if pago.fecha_vencimiento >= hoy %}
+                                <span class="badge bg-success">Vigente</span>
+                            {% else %}
+                                <span class="badge bg-danger">Vencido</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <form method="POST" action="/pagos/{{ pago.id }}/eliminar" onsubmit="return confirm('¿Seguro que querés eliminar este pago?');">
+                                <button type="submit" class="btn btn-sm btn-outline-danger">Eliminar</button>
+                            </form>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
     </table>
+    </div>
+    
 {% else %}
     <div class="alert alert-info" role="alert">
         Todavía no hay pagos registrados. Hacé clic en <strong>+ Registrar Pago</strong> para cargar el primero.

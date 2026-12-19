@@ -1,8 +1,8 @@
 {% extends "layout.html" %}
 {% block content %}
-    <div class="d-flex justify-content-between align-items-center mb-3">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
         <h2 class="mb-0">{{ socio.apellido }}, {{ socio.nombre }}</h2>
-        <div class="d-flex gap-2">
+        <div class="d-flex flex-wrap gap-2">
             {% if socio.link_whatsapp %}
                 <a href="{{ socio.link_whatsapp }}" target="_blank" rel="noopener noreferrer" class="btn btn-success">
                  💬 WhatsApp
@@ -18,10 +18,10 @@
 
     <div class="card shadow-sm mb-4">
         <div class="card-body">
-            <div class="row">
-                <div class="col-md-3"><strong>DNI:</strong> {{ socio.dni }}</div>
-                <div class="col-md-3"><strong>Teléfono:</strong> {{ socio.telefono or 'Sin cargar' }}</div>
-                <div class="col-md-3">
+            <div class="row g-2">
+                <div class="col-12 col-md-3"><strong>DNI:</strong> {{ socio.dni }}</div>
+                <div class="col-12 col-md-3"><strong>Teléfono:</strong> {{ socio.telefono or 'Sin cargar' }}</div>
+                <div class="col-6 col-md-3">
                     <strong>Estado:</strong>
                     {% if socio.activo %}
                         <span class="badge bg-success">Activo</span>
@@ -29,7 +29,7 @@
                         <span class="badge bg-danger">Inactivo</span>
                     {% endif %}
                 </div>
-                <div class="col-md-3">
+                <div class="col-6 col-md-3">
                     <strong>Membresía:</strong>
                     {% if socio.estado_cuota == "Al día" %}
                         <span class="badge bg-success">Al día</span>
@@ -40,6 +40,9 @@
                     {% else %}
                         <span class="badge bg-secondary">Sin pagos</span>
                     {% endif %}
+                </div>
+                <div class="col-12 pt-2 mt-2 border-top">
+                    <strong>Observaciones:</strong> {{ socio.observacion or 'Sin observaciones' }}
                 </div>
             </div>
         </div>
