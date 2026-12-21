@@ -1,6 +1,8 @@
 from sqlmodel import SQLModel, Field, Relationship
+from sqlalchemy import UniqueConstraint
 from datetime import date
 from urllib.parse import quote
+from enum import Enum
 
 class SocioBase(SQLModel):
     """Socio que puede mostrarse en público; no contiene el ID"""
@@ -53,15 +55,11 @@ class Socio(SocioBase, table=True):
                 msg = f"¡Buenas {self.nombre}! Te escribimos desde AlmaFuerte GYM 💪.\nTe recordamos que tu cuota venció el {vencimiento}. ¡Que tengas un excelente día 😁!"
 
         return f"https://api.whatsapp.com/send?phone={tel}&text={quote(msg)}"
-    
-class SocioCreate(SocioBase):
-    """El que aparecerá en los formularios de creación"""
-    pass
+
 
 "Seccion: Pago"
 class PagoBase(SQLModel):
     """Pago que puede mostrarse"""
-    monto: float = Field(index=True)
     fecha_pago: date = Field(index=True)
     socio_id: int
     
@@ -72,8 +70,24 @@ class Pago(PagoBase, table=True):
     socio_id: int = Field(index=True, foreign_key="socio.id")
     
     socio: Socio = Relationship(back_populates="pagos")
+    detalles: list["DetallePago"] = Relationship(back_populates="pago", cascade_delete=True)
     
-class PagoCreate(PagoBase):
-    """El que aparecerá en los formularios de creación"""
-    pass
+    @property
+    def monto(self) -> float:
+        total: float = sum(d.monto for d in self.detalles)
+        return total
 
+
+class FormaPago(str, Enum):
+    """Clase para registrar de forma unívoca las formas de pago"""
+    EFECTIVO = "Efectivo"
+    TRANSFERENCIA = "Transferencia"
+    DEBITO = "Débito"
+
+class DetallePago(SQLModel, table=True):
+    id: int | None = Field(default=None, primary_key=True)
+    pago_id: int = Field(index=True, foreign_key="pago.id", ondelete="CASCADE")
+    forma_pago: str = Field(index=True)
+    monto: float
+    pago: Pago = Relationship(back_populates="detalles")
+    __table_args__ = (UniqueConstraint("pago_id", "forma_pago"),)
