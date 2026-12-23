@@ -5,7 +5,7 @@ from fastapi import FastAPI, Request, Form, HTTPException
 from fastapi.responses import RedirectResponse
 from fastapi.templating import Jinja2Templates
 from fastapi.staticfiles import StaticFiles
-from models import Socio, Pago
+from models import Socio, Pago, FormaPago, DetallePago
 from typing import Annotated
 from datetime import date
 from dateutil.relativedelta import relativedelta
@@ -287,37 +287,71 @@ def formulario_nuevo_pago(request: Request, session: SessionDep, socio_id: int |
     socios = session.exec(select(Socio).where(Socio.activo == True).order_by(Socio.apellido, Socio.nombre)).all()
     socio_seleccionado = session.get(Socio, socio_id) if socio_id else None
     hoy = date.today()
-    return templates.TemplateResponse(request, "nuevo_pago.html", {"socios": socios, "hoy": hoy, "socio_seleccionado": socio_seleccionado})
+    return templates.TemplateResponse(request, "nuevo_pago.html", {"socios": socios, "hoy": hoy, "socio_seleccionado": socio_seleccionado, "formas_pago": list(FormaPago)})
 
 @app.post("/nuevo-pago", include_in_schema=False)
 def registrar_pago(request: Request,
                    session: SessionDep,
                    socio_id: Annotated[int, Form()],
+                   forma_pago: Annotated[str, Form()],
                    monto: Annotated[float, Form()],
-                   fecha_pago: Annotated[date, Form()]
+                   fecha_pago: Annotated[date, Form()],
+                   forma_pago_2: Annotated[str | None, Form()] = None,
+                   monto_2: Annotated[float | None, Form()] = None,
 ):
     """Creación y registro de un pago"""
     error = None
     socio_seleccionado = session.get(Socio, socio_id)
     fecha_vencimiento = fecha_pago + relativedelta(months=1)
+    
+    if forma_pago_2 is not None:
+                forma_pago_2 = forma_pago_2.strip()
+                if forma_pago_2 == "":
+                    forma_pago_2 = None
+    
     if monto <= 0:
         error = "El monto no puede ser negativo ni cero"
     elif not socio_seleccionado:
         error = "No se encontró a ningún socio"
-    
+    elif forma_pago not in FormaPago:
+        error = "La forma de pago seleccionada no es válida"
+        
+    if error is None:
+        if monto_2 is not None and forma_pago_2 is None:
+            error = "Falta elegir la segunda forma de pago"
+        elif forma_pago_2 is not None and monto_2 is None:
+            error = "Falta agregar el segundo monto"
+        elif monto_2 is not None and forma_pago_2 is not None:
+            if monto_2 <= 0:
+                error = "El segundo monto no puede ser negativo ni cero"
+            elif forma_pago_2 not in FormaPago:
+                error = "La segunda forma de pago no es válida"
+            elif forma_pago_2 == forma_pago:
+                error = "Las formas de pago no pueden ser iguales"
+
     if error:
         socios = session.exec(select(Socio).where(Socio.activo == True).order_by(Socio.apellido, Socio.nombre)).all()
-        return templates.TemplateResponse(request, "nuevo_pago.html", {"error": error, "socios": socios, "socio_seleccionado": socio_seleccionado, "hoy": fecha_pago}, status_code=400)
+        return templates.TemplateResponse(request,
+                                          "nuevo_pago.html",
+                                          {"error": error, "socios": socios, "socio_seleccionado": socio_seleccionado, "hoy": fecha_pago, "formas_pago": list(FormaPago)}, status_code=400)
     if socio_seleccionado and not socio_seleccionado.activo and fecha_vencimiento >= date.today():
         socio_seleccionado.activo = True
         session.add(socio_seleccionado)
     
     pago_realizado = Pago(socio_id=socio_id,
-                          monto=monto,
                           fecha_pago=fecha_pago,
                           fecha_vencimiento=fecha_vencimiento)
     
     session.add(pago_realizado)
+    session.flush()
+    
+    if pago_realizado.id is not None:
+        detalle_1 = DetallePago(forma_pago=forma_pago, monto=monto, pago_id=pago_realizado.id)
+        session.add(detalle_1)
+        if monto_2 is not None and forma_pago_2 is not None:
+            detalle_2 = DetallePago(forma_pago=forma_pago_2, monto=monto_2, pago_id=pago_realizado.id)
+            session.add(detalle_2)
+    
     session.commit()
     return RedirectResponse(url="/pagos", status_code=303)
 

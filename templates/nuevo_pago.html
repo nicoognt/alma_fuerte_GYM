@@ -24,9 +24,41 @@
     </div>
 
     <div class="mb-3">
+        <label for="forma_pago" class="form-label">Forma de pago</label>
+        <select name="forma_pago" id="forma_pago" class="form-select" required>
+            <option value="" disabled selected>Elegir medio</option>
+            {% for f in formas_pago %}
+                <option value="{{ f.value }}">{{ f.value }}</option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <div class="mb-3">
         <label for="monto" class="form-label">Monto ($)</label>
         <input type="number" step="0.01" min="0.01" class="form-control" id="monto" name="monto" required>
     </div>
+
+    <div class="form-check mb-3">
+        <input type="checkbox" id="checkbox" class="form-check-input">
+        <label for="checkbox" class="form-check-label">Usar dos formas de pago</label>
+    </div>
+    <div id="contenedor2" class="d-none">
+        <div class="mb-3">
+            <label for="forma_pago_2" class="form-label">Segunda forma de pago</label>
+            <select name="forma_pago_2" id="forma_pago_2" class="form-select" disabled>
+                <option value="" disabled selected>Elegir medio</option>
+                {% for f in formas_pago %}
+                    <option value="{{ f.value }}">{{ f.value }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="mb-3">
+            <label for="monto_2" class="form-label">Segundo monto ($)</label>
+            <input type="number" step="0.01" min="0.01" class="form-control" id="monto_2" name="monto_2" disabled>
+        </div>
+    </div>
+    
 
     <div class="mb-3">
         <label for="fecha_pago" class="form-label">Fecha de pago</label>
@@ -65,5 +97,22 @@
             return false;
         }
     };
+
+    const checkbox = document.getElementById("checkbox");
+    const contenedor2 = document.getElementById("contenedor2");
+    const forma_pago_2 = document.getElementById("forma_pago_2");
+    const monto_2 = document.getElementById("monto_2");
+
+    checkbox.addEventListener("change", () => {
+        if (checkbox.checked) {
+            contenedor2.classList.remove("d-none");
+            forma_pago_2.disabled = false; forma_pago_2.required = true;
+            monto_2.disabled = false; monto_2.required = true;
+        } else {
+            contenedor2.classList.add("d-none");
+            forma_pago_2.disabled = true; forma_pago_2.required = false; forma_pago_2.value = "";
+            monto_2.disabled = true; monto_2.required = false; monto_2.value = "";
+        }
+    });
 </script>
 {% endblock content %}
