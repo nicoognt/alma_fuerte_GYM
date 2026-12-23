@@ -5,10 +5,10 @@
         <div class="d-flex flex-wrap gap-2">
             {% if socio.link_whatsapp %}
                 <a href="{{ socio.link_whatsapp }}" target="_blank" rel="noopener noreferrer" class="btn btn-success">
-                 💬 WhatsApp
-                 </a>
+                    💬 WhatsApp
+                </a>
             {% endif %}
-            <a href="/socios/{{ socio.id }}/editar" class="btn btn-outline-primary">Editar</a>
+            <a href="/socios/{{ socio.id }}/editar" class="btn btn-primary">Editar</a>
             <form method="POST" action="/socios/{{ socio.id }}/eliminar" onsubmit="return confirm('¿Seguro que querés eliminar a este socio y todo su historial de pagos?')">
                 <button type="submit" class="btn btn-danger">Eliminar socio</button>
             </form>
@@ -79,9 +79,7 @@
                                 {% endif %}
                             </td>
                             <td>
-                                <form method="POST" action="/pagos/{{ pago.id }}/eliminar" onsubmit="return confirm('¿Seguro que querés eliminar este pago?');">
-                                    <button type="submit" class="btn btn-sm btn-outline-danger">Eliminar</button>
-                                </form>
+                                <a href="/pagos/{{ pago.id }}" class="btn btn-sm btn-outline-primary">Ver detalles</a>
                             </td>
                         </tr>
                     {% endfor %}

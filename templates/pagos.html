@@ -37,9 +37,7 @@
                             {% endif %}
                         </td>
                         <td>
-                            <form method="POST" action="/pagos/{{ pago.id }}/eliminar" onsubmit="return confirm('¿Seguro que querés eliminar este pago?');">
-                                <button type="submit" class="btn btn-sm btn-outline-danger">Eliminar</button>
-                            </form>
+                            <a href="/pagos/{{ pago.id }}" class="btn btn-sm btn-outline-primary">Ver detalles</a>
                         </td>
                     </tr>
                 {% endfor %}

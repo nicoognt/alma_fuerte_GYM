@@ -355,6 +355,20 @@ def registrar_pago(request: Request,
     session.commit()
     return RedirectResponse(url="/pagos", status_code=303)
 
+@app.get("/pagos/{pago_id}", include_in_schema=False)
+def render_detalles_pago(request: Request,
+                         pago_id: int,
+                         session: SessionDep,
+):
+    """Renderizado de la vista detallada de un pago"""
+    error = None
+    pago_objetivo = session.get(Pago, pago_id)
+    if pago_objetivo is None:
+        error = f"No existe un pago con ID {pago_id}"
+        return templates.TemplateResponse(request, "detalle_pago.html", {"error": error}, status_code=404)
+    
+    return templates.TemplateResponse(request, "detalle_pago.html", {"pago": pago_objetivo})
+
 @app.post("/pagos/{pago_id}/eliminar", include_in_schema=False)
 def eliminar_pago(pago_id: int, session: SessionDep):
     """Búsqueda y eliminación de un pago específico"""
