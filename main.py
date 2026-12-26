@@ -150,6 +150,8 @@ def home(request: Request, session: SessionDep, busqueda: str | None = None, fil
         socios = [s for s in socios if s.activo and s.estado_cuota == "Vencida"]
     elif filtro == "por_vencer":
         socios = [s for s in socios if s.activo and s.estado_cuota == "Por vencer"]
+    elif filtro == "sin_pagos":
+        socios = [s for s in socios if s.activo and s.estado_cuota == "Sin pagos"]
         
     return templates.TemplateResponse(request,
                                       "home.html",
@@ -164,28 +166,30 @@ def devolver_formulario(request: Request):
 def agregar_socio(request: Request,
                   nombre: Annotated[str, Form()],
                   apellido: Annotated[str, Form()],
-                  dni: Annotated[str, Form()],
                   session: SessionDep,
+                  dni: Annotated[str | None, Form()] = None,
                   telefono: Annotated[str | None, Form()] = None,
                   observacion: Annotated[str | None, Form()] = None):
     """Creador del nuevo socio a partir del formulario anterior"""
     nombre = nombre.strip()
     apellido = apellido.strip()
-    dni = dni.strip()
+    dni = (dni or "").strip() or None
     telefono = (telefono or "").strip() or None
     observacion = (observacion or "").strip() or None
-    if not dni.isdigit():
-        return templates.TemplateResponse(request, "nuevo_socio.html", {"error": "El DNI debe contener solo números"})
-    if len(dni) != 7 and len(dni) != 8:
-        return templates.TemplateResponse(request, "nuevo_socio.html", {"error": "El DNI no tiene la cantidad correcta de dígitos"})
-    if telefono:
+    if dni is not None:
+        if not dni.isdigit():
+            return templates.TemplateResponse(request, "nuevo_socio.html", {"error": "El DNI debe contener solo números"})
+        if len(dni) != 7 and len(dni) != 8:
+            return templates.TemplateResponse(request, "nuevo_socio.html", {"error": "El DNI no tiene la cantidad correcta de dígitos"})
+        
+        db_socio = session.exec(select(Socio).where(Socio.dni == dni)).first()  
+        if db_socio:
+            return templates.TemplateResponse(request, "nuevo_socio.html", {"error": f"Ya existe un socio con el DNI {dni}"})
+    if telefono is not None:
         tel_limpio = telefono.replace("-", "").replace(" ", "").replace("+", "")
         if not tel_limpio.isdigit():
             return templates.TemplateResponse(request, "nuevo_socio.html", {"error": "El teléfono debe contener números, guiones, espacios y/o '+'"})
-    db_socio = session.exec(select(Socio).where(Socio.dni == dni)).first()
     
-    if db_socio:
-        return templates.TemplateResponse(request, "nuevo_socio.html", {"error": f"Ya existe un socio con el DNI {dni}"})
     
     miembro = Socio(nombre=nombre, apellido=apellido, telefono=telefono, dni=dni, observacion=observacion)
     session.add(miembro)
@@ -229,27 +233,31 @@ def editar_socio(
     session: SessionDep,
     nombre: Annotated[str, Form()],
     apellido: Annotated[str, Form()],
-    dni: Annotated[str, Form()],
+    dni: Annotated[str | None, Form()] = None,
     telefono: Annotated[str | None, Form()] = None,
     observacion: Annotated[str | None, Form()] = None
 ):
     """Datos enviados desde la interfaz para editar un socio"""
     nombre = nombre.strip()
     apellido = apellido.strip()
-    dni = dni.strip()
+    dni = (dni or "").strip() or None
     telefono = (telefono or "").strip() or None
     observacion = (observacion or "").strip() or None
     socio = session.get(Socio, socio_id)
     if not socio:
         return RedirectResponse(url="/", status_code=303)
-    socio_extra = session.exec(select(Socio).where(Socio.dni == dni, Socio.id != socio_id)).first()
-    if socio_extra:
-        return templates.TemplateResponse(request, "editar_socio.html", {"socio": socio, "error": "El DNI ingresado ya existe dentro de los usuarios registrados."})
     
-    if not dni.isdigit():
-          return templates.TemplateResponse(request, "editar_socio.html", {"socio": socio, "error": "El DNI debe contener solo números"})
-    if len(dni) != 7 and len(dni) != 8:
-        return templates.TemplateResponse(request, "editar_socio.html", {"error": "El DNI no tiene la cantidad correcta de dígitos", "socio": socio})
+    
+    if dni is not None:
+        if not dni.isdigit():
+            return templates.TemplateResponse(request, "editar_socio.html", {"socio": socio, "error": "El DNI debe contener solo números"})
+        if len(dni) != 7 and len(dni) != 8:
+            return templates.TemplateResponse(request, "editar_socio.html", {"error": "El DNI no tiene la cantidad correcta de dígitos", "socio": socio})
+        
+        socio_extra = session.exec(select(Socio).where(Socio.dni == dni, Socio.id != socio_id)).first()
+        if socio_extra:
+                return templates.TemplateResponse(request, "editar_socio.html", {"socio": socio, "error": "El DNI ingresado ya existe dentro de los usuarios registrados."})
+
     if telefono:
         tel_limpio = telefono.replace("-", "").replace(" ", "").replace("+", "")
         if not tel_limpio.isdigit():

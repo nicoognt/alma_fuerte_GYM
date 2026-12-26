@@ -23,7 +23,7 @@
             maxlength="8"
             oninvalid="this.setCustomValidity('Ingresá 7 u 8 números sin puntos')"
             oninput="this.setCustomValidity('')"
-            value="{{ socio.dni }}" required>
+            value="{{ socio.dni or '' }}">
         </div>
 
         <div class="mb-3">

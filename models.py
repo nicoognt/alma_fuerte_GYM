@@ -4,10 +4,10 @@ from urllib.parse import quote
 
 class SocioBase(SQLModel):
     """Socio que puede mostrarse en público; no contiene el ID"""
-    dni: str = Field(index=True)
+    dni: str | None = Field(default=None, index=True)
     apellido: str = Field(index=True)
     nombre: str = Field(index=True)
-    telefono: str | None = Field(index=True)
+    telefono: str | None = Field(default=None, index=True)
     observacion: str | None = None
     activo: bool = True
 

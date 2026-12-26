@@ -21,6 +21,7 @@
         <option value="inactivos" {% if filtro == 'inactivos' %}selected{% endif %}>Inactivos</option>
         <option value="vencida" {% if filtro == 'vencida' %}selected{% endif %}>Cuota vencida</option>
         <option value="por_vencer" {% if filtro == 'por_vencer' %}selected{% endif %}>Por vencer</option>
+        <option value="sin_pagos" {% if filtro == 'sin_pagos' %}selected{% endif %}>Sin pagos</option>
       </select>
     </div>
   </form>
@@ -130,7 +131,6 @@
     {% endif %}
     
   {% else %}
-  <!-- La tabla entera solo se dibuja si SÍ hay socios -->
     <div class="table-responsive">
       <table class="table table-striped table-bordered border-secondary align-middle shadow-sm">
         <thead class="table-dark">
@@ -147,29 +147,29 @@
           {% for socio in socios %}
             <tr>
               <td>
-                <a href="/socios/{{ socio.id }}" class="text-decoration-none fw-bold">  <!-- Nombre clickeable para ir a la planilla individual -->
+                <a href="/socios/{{ socio.id }}" class="text-decoration-none fw-bold">
                   {{ socio.apellido }}, {{ socio.nombre }}
                 </a>
               </td>
-              <td>{{ socio.dni }}</td>
+              <td>{{ socio.dni or '-' }}</td>
               <td>{{ socio.telefono or '-' }}</td>
               <td>{{ socio.observacion or '-' }}</td>
               <td>
                 {% if socio.activo %}
-                  <span class="badge bg-success">Activo</span>  <!-- Socio de alta -->
+                  <span class="badge bg-success">Activo</span>
                 {% else %}
-                  <span class="badge bg-danger">Inactivo</span> <!-- Socio de baja -->
+                  <span class="badge bg-danger">Inactivo</span>
                 {% endif %}
               </td>
               <td>
                 <div class="d-flex gap-2">
                   {% if socio.activo %}
                     <form action="/socios/{{ socio.id }}/cambiar-estado" method="POST">
-                      <button type="submit"  class="btn btn-sm btn-outline-danger">Dar de baja</button>  <!-- Botón cambiante según el estado en el que esté -->
+                      <button type="submit"  class="btn btn-sm btn-outline-danger">Dar de baja</button>
                     </form>
                   {% else %}
                     <form action="/socios/{{ socio.id }}/cambiar-estado" method="POST">
-                      <button type="submit"  class="btn btn-sm btn-outline-success">Dar de alta</button> <!-- Ídem que arriba -->
+                      <button type="submit"  class="btn btn-sm btn-outline-success">Dar de alta</button>
                     </form>
                   {% endif %}
                 </div>

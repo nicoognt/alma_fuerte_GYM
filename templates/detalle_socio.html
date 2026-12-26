@@ -19,7 +19,7 @@
     <div class="card shadow-sm mb-4">
         <div class="card-body">
             <div class="row g-2">
-                <div class="col-12 col-md-3"><strong>DNI:</strong> {{ socio.dni }}</div>
+                <div class="col-12 col-md-3"><strong>DNI:</strong> {{ socio.dni or 'Sin cargar' }}</div>
                 <div class="col-12 col-md-3"><strong>Teléfono:</strong> {{ socio.telefono or 'Sin cargar' }}</div>
                 <div class="col-6 col-md-3">
                     <strong>Estado:</strong>
