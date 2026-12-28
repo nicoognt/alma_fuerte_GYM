@@ -274,10 +274,21 @@ def editar_socio(
     return RedirectResponse(url="/", status_code=303)
 
 @app.post("/socios/{socio_id}/eliminar", include_in_schema=False)
-def eliminar_socio(socio_id: int, session: SessionDep):
+def eliminar_socio(request: Request, socio_id: int, session: SessionDep):
     """Búsqueda y eliminación de un socio y sus pagos"""
     socio_objetivo = session.get(Socio, socio_id)
-    if socio_objetivo:
+    if socio_objetivo is not None:
+        pagos = session.exec(select(Pago).where(Pago.socio_id == socio_objetivo.id)).first()
+        if pagos is not None:
+            return templates.TemplateResponse(request,
+                                              "detalle_socio.html",
+                                                {
+                                                  "error": "No se puede eliminar un socio con pagos registrados. Da de baja su membresía.",
+                                                    "socio": socio_objetivo,
+                                                    "hoy": date.today()
+                                                },
+                                                status_code=400
+                                            )
         session.delete(socio_objetivo)
         session.commit()
     return RedirectResponse(url="/", status_code=303)
